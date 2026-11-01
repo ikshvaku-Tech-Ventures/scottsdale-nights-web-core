@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+/* =============================================================================
+   SCOTTSDALE NIGHTS — DESIGN SYSTEM
+   Ink #0a0a0a · Bone #ece8e1 · Hairline 12% bone · Two typefaces · No glows.
+   ============================================================================= */
+
+@theme {
+  --color-ink: #0a0a0a;
+  --color-ink-2: #121212;
+  --color-bone: #ece8e1;
+  --color-mute: #8a8780;
+  --font-serif: 'Cormorant Garamond', 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background: #0a0a0a;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background: #0a0a0a;
+    color: #ece8e1;
+    font-family: var(--font-sans);
+    font-weight: 300;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: #ece8e1;
+    color: #0a0a0a;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+}
+
+/* ---------- Type ---------- */
+.serif,
+.font-editorial {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  letter-spacing: -0.015em;
+}
+
+.font-display {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.label {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(236, 232, 225, 0.5);
+}
+
+.display-xl {
+  font-size: clamp(3.25rem, 11vw, 10.5rem);
+  line-height: 0.88;
+}
+.display-lg {
+  font-size: clamp(2.6rem, 7vw, 6.5rem);
+  line-height: 0.95;
+}
+.display-md {
+  font-size: clamp(2rem, 4.4vw, 4rem);
+  line-height: 1.02;
+}
+.prose-lg {
+  font-size: clamp(1.6rem, 3.2vw, 3rem);
+  line-height: 1.18;
+}
+
+.hairline {
+  border-color: rgba(236, 232, 225, 0.12);
+}
+
+/* Editorial colour grade — unifies first-party photography; full colour on hover */
+.grade {
+  filter: saturate(0.68) contrast(1.06) brightness(0.92);
+  transition: filter 1.4s cubic-bezier(0.19, 1, 0.22, 1), transform 2.2s cubic-bezier(0.19, 1, 0.22, 1);
+}
+.group:hover .grade,
+.grade:hover {
+  filter: saturate(1) contrast(1.02) brightness(1);
+}
+
+/* Underline that draws on hover */
+.link-u {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+  padding-bottom: 2px;
+}
+.link-u:hover,
+.link-u:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* ---------- Film grain (fixed, ultra subtle) ---------- */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---------- Scroll reveals ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 1.4s cubic-bezier(0.19, 1, 0.22, 1), transform 1.4s cubic-bezier(0.19, 1, 0.22, 1);
+  transition-delay: var(--d, 0s);
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-img {
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 1.6s cubic-bezier(0.77, 0, 0.18, 1);
+  transition-delay: var(--d, 0s);
+}
+.reveal-img > img,
+.reveal-img > video {
+  transform: scale(1.18);
+  transition: transform 2.2s cubic-bezier(0.19, 1, 0.22, 1) var(--d, 0s), filter 1.4s cubic-bezier(0.19, 1, 0.22, 1);
+}
+.reveal-img.in {
+  clip-path: inset(0 0 0 0);
+}
+.reveal-img.in > img,
+.reveal-img.in > video {
+  transform: scale(1);
+}
+
+/* Line-by-line headline mask */
+.mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
+.mask > span {
+  display: block;
+  transform: translateY(105%);
+  transition: transform 1.3s cubic-bezier(0.19, 1, 0.22, 1);
+  transition-delay: var(--d, 0s);
+}
+.in .mask > span,
+.mask.in > span {
+  transform: none;
+}
+
+/* ---------- Entry ---------- */
+@keyframes rope-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.rope-draw {
+  animation: rope-draw 1.6s cubic-bezier(0.77, 0, 0.18, 1) 0.3s both;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.fade-up {
+  animation: fade-up 1.2s cubic-bezier(0.19, 1, 0.22, 1) both;
+  animation-delay: var(--d, 0s);
+}
+
+/* ---------- Marquee ---------- */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  animation: marquee 60s linear infinite;
+}
+
+/* ---------- Shared component utilities (modals) ---------- */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fadeIn {
+  animation: fade-in 0.5s ease-out both;
+}
+
+@keyframes cinema-scale {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-cinema {
+  animation: cinema-scale 0.9s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+@keyframes panel-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+.panel-in {
+  animation: panel-in 0.9s cubic-bezier(0.77, 0, 0.18, 1) both;
+}
+
+.hud-glass {
+  background: rgba(10, 10, 10, 0.6);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(236, 232, 225, 0.12);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain, .marquee, .rope-draw, .fade-up, .animate-cinema, .panel-in {
+    animation: none !important;
+  }
+  .reveal, .reveal-img, .reveal-img > img, .mask > span {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}

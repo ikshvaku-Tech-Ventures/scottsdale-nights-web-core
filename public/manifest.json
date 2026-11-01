@@ -1,0 +1,18 @@
+{
+  "name": "Scottsdale Nights VIP Concierge",
+  "short_name": "Scottsdale Nights",
+  "description": "Old Town Scottsdale's Premier VIP Nightlife, Bottle Service, Luxury Dining, Villa & Global Hospitality Concierge (Est. 2009).",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#050507",
+  "theme_color": "#050507",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://images.leadconnectorhq.com/image/f_webp/q_80/r_1200/u_https://assets.cdn.filesafe.space/X6qJ3B6DX2gMthYbfVYp/media/6809c17c0ddda01778e508cb.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+
