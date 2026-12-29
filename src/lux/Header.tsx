@@ -11,10 +11,11 @@ export interface MenuLink {
 interface Props {
   links: MenuLink[];
   onReserve: () => void;
+  onConcierge?: () => void;
   guestLabel?: string;
 }
 
-export const Header: React.FC<Props> = ({ links, onReserve, guestLabel }) => {
+export const Header: React.FC<Props> = ({ links, onReserve, onConcierge, guestLabel }) => {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -53,8 +54,19 @@ export const Header: React.FC<Props> = ({ links, onReserve, guestLabel }) => {
             <img src={SN_LOGO_WHITE} alt="Scottsdale Nights" className="h-7 sm:h-9 w-auto" />
           </a>
 
-          <div className="justify-self-end flex items-center gap-6">
-            {guestLabel && <span className="hidden md:inline label">{guestLabel}</span>}
+          <div className="justify-self-end flex items-center gap-5 sm:gap-6">
+            {guestLabel && <span className="hidden lg:inline label">{guestLabel}</span>}
+            {onConcierge && (
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  onConcierge();
+                }}
+                className="hidden sm:inline label !text-bone link-u"
+              >
+                Concierge
+              </button>
+            )}
             <button
               onClick={() => {
                 setOpen(false);

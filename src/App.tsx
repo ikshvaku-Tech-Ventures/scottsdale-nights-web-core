@@ -23,11 +23,39 @@ import { Header } from './lux/Header';
 import { Reserve, ReservePrefill } from './lux/Reserve';
 import { IndexOverlay } from './lux/IndexOverlay';
 import { AutoVideo, CursorImage, useReveal } from './lux/primitives';
+import { ConciergeDrawer, type ConciergeTab } from './lux/ConciergeDrawer';
+import { HostMobilePage } from './lux/HostMobilePage';
+import { LiveGlyph } from './lux/LiveGlyph';
+import {
+  DEFAULT_HOUSE_LEDGER,
+  parseShareParams,
+  type HouseLedgerEntry,
+} from './concierge/conciergeEngine';
+import { HostSyncChannel, createRoomId } from './concierge/hostSync';
 
 // ---------------------------------------------------------------------------
-// Guest persistence + personal invite links (?guest=Sarah&party=8)
+// Guest persistence + personal invite links (?guest=Name&party=8&evening=...)
+// + mobile host companion (?host=gem&room=ABC123)
 // ---------------------------------------------------------------------------
 const GUEST_KEY = 'sn_guest_v1';
+const ROOM_KEY = 'sn_host_room_v1';
+const SHARE_PARAMS = parseShareParams(
+  typeof window !== 'undefined' ? window.location.search : ''
+);
+
+function getOrCreateRoomId(): string {
+  if (SHARE_PARAMS.roomId) return SHARE_PARAMS.roomId;
+  try {
+    const saved = sessionStorage.getItem(ROOM_KEY);
+    if (saved) return saved;
+    const created = createRoomId();
+    sessionStorage.setItem(ROOM_KEY, created);
+    return created;
+  } catch {
+    return createRoomId();
+  }
+}
+
 function loadGuest(): Guest | null {
   try {
     const raw = localStorage.getItem(GUEST_KEY);
@@ -37,15 +65,8 @@ function loadGuest(): Guest | null {
   }
 }
 function loadInvite(): Guest | null {
-  try {
-    const p = new URLSearchParams(window.location.search);
-    const name = p.get('guest')?.trim().slice(0, 24);
-    if (!name) return null;
-    const party = Math.min(40, Math.max(1, parseInt(p.get('party') || '4', 10) || 4));
-    return { name, party };
-  } catch {
-    return null;
-  }
+  if (!SHARE_PARAMS.guestName) return null;
+  return { name: SHARE_PARAMS.guestName, party: SHARE_PARAMS.party ?? 4 };
 }
 const INVITE = loadInvite();
 
@@ -123,13 +144,17 @@ function bars(seed: string) {
 }
 
 // ---------------------------------------------------------------------------
-export function App() {
+function MainSite() {
   const [guest, setGuest] = useState<Guest | null>(() => INVITE || loadGuest());
   const [returning, setReturning] = useState<Guest | null>(() => INVITE || loadGuest());
   const [entered, setEntered] = useState(false);
 
   const [reserveOpen, setReserveOpen] = useState(false);
   const [prefill, setPrefill] = useState<ReservePrefill | undefined>();
+  const [conciergeOpen, setConciergeOpen] = useState(false);
+  const [conciergeTab, setConciergeTab] = useState<ConciergeTab>('concierge');
+  const [conciergeVoice, setConciergeVoice] = useState(false);
+  const [ledger, setLedger] = useState<HouseLedgerEntry[]>(DEFAULT_HOUSE_LEDGER);
   const [indexOpen, setIndexOpen] = useState(false);
   const [dossier, setDossier] = useState<VenueItem | null>(null);
   const [storiesOpen, setStoriesOpen] = useState(false);
@@ -140,11 +165,55 @@ export function App() {
   const [pastHero, setPastHero] = useState(false);
   const [now, setNow] = useState(new Date());
 
+  const syncChannel = useMemo(() => new HostSyncChannel(getOrCreateRoomId()), []);
+
+  useEffect(() => {
+    const unsub = syncChannel.subscribe((ev) => {
+      if (ev.type === 'ledger') {
+        setLedger(ev.ledger);
+      }
+    });
+    return () => {
+      unsub();
+      syncChannel.close();
+    };
+  }, [syncChannel]);
+
+  const handleLedgerChange = useCallback(
+    (next: HouseLedgerEntry[], broadcast = false) => {
+      setLedger(next);
+      if (broadcast) {
+        void syncChannel.publishLedger(next);
+      }
+    },
+    [syncChannel]
+  );
+
+  const openConcierge = useCallback((tab: ConciergeTab = 'concierge', startVoice = false) => {
+    setHoverImg(null);
+    setConciergeTab(tab);
+    setConciergeVoice(startVoice);
+    setConciergeOpen(true);
+  }, []);
+
   const { event: tonight, afterMidnight } = useMemo(() => getTonight(), []);
   const highlights = useMemo(() => getStoryHighlights(tonight), [tonight]);
   const first = guest?.name.split(' ')[0];
   const headliner = tonight.slots[tonight.slots.length - 1];
   const dateLabel = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const headlinerLedger = useMemo(() => {
+    const clean = (headliner?.venueName ?? '').toLowerCase();
+    return ledger.find(
+      (entry) =>
+        clean.includes(entry.name.toLowerCase()) ||
+        entry.name.toLowerCase().includes(clean.replace(' scottsdale', ''))
+    );
+  }, [headliner, ledger]);
+  const headlinerAvailability = headlinerLedger
+    ? headlinerLedger.tables === 0
+      ? 'Waitlist only'
+      : `${headlinerLedger.tables} ${headlinerLedger.tables === 1 ? 'table' : 'tables'} remaining`
+    : slotStatus(headliner?.time ?? '9:00 PM', now, afterMidnight);
 
   useReveal([entered]);
 
@@ -164,13 +233,15 @@ export function App() {
   }, [entered]);
 
   const enter = (g: Guest | null) => {
-    if (g) {
-      setGuest(g);
-      try {
+    setGuest(g);
+    try {
+      if (g) {
         localStorage.setItem(GUEST_KEY, JSON.stringify(g));
-      } catch {
-        /* private mode */
+      } else {
+        localStorage.removeItem(GUEST_KEY);
       }
+    } catch {
+      /* private mode */
     }
     window.scrollTo(0, 0);
     setEntered(true);
@@ -189,6 +260,8 @@ export function App() {
 
   const menu = [
     { label: 'Tonight', href: '#tonight' },
+    { label: 'Concierge', onClick: () => openConcierge('concierge', false) },
+    { label: 'The Evening', onClick: () => openConcierge('evening', false) },
     { label: 'The Week', href: '#week' },
     { label: 'Services', href: '#services' },
     { label: 'Worldwide', href: '#worldwide' },
@@ -204,7 +277,12 @@ export function App() {
       <div className="grain" aria-hidden />
       <CursorImage src={hoverImg} />
 
-      <Header links={menu} onReserve={() => reserve()} guestLabel={guest ? `${first} · Party of ${guest.party}` : undefined} />
+      <Header
+        links={menu}
+        onReserve={() => reserve()}
+        onConcierge={() => openConcierge('concierge', false)}
+        guestLabel={guest ? `${first} · Party of ${guest.party}` : undefined}
+      />
 
       <main id="top">
         {/* ============================== HERO ============================== */}
@@ -235,14 +313,26 @@ export function App() {
                 <div className="label mb-1.5">{afterMidnight ? 'Still going' : 'Tonight'}</div>
                 <div className="text-sm sm:text-base">
                   {headliner?.venueName.replace(' Scottsdale', '')} · {headliner?.time}
-                  <span className="text-bone/50"> — {slotStatus(headliner?.time ?? '9:00 PM', now, afterMidnight)}</span>
+                  <span className="text-bone/50"> — {headlinerAvailability}</span>
                 </div>
               </a>
-              <button onClick={() => openStories(1)} className="justify-self-start sm:justify-self-center label !text-bone link-u">
-                Play the film
-              </button>
-              <button onClick={() => setHeroSound(!heroSound)} className="justify-self-end label link-u" aria-pressed={heroSound}>
-                Sound {heroSound ? 'on' : 'off'}
+              <div className="justify-self-start sm:justify-self-center flex items-center gap-6">
+                <button onClick={() => openConcierge('evening', false)} className="label !text-bone link-u">
+                  The Evening
+                </button>
+                <button onClick={() => openStories(1)} className="label hover:!text-bone link-u hidden md:inline">
+                  Film
+                </button>
+                <button onClick={() => setHeroSound(!heroSound)} className="label hover:!text-bone link-u" aria-pressed={heroSound}>
+                  Sound {heroSound ? 'on' : 'off'}
+                </button>
+              </div>
+              <button
+                onClick={() => openConcierge('concierge', true)}
+                className="group justify-self-start sm:justify-self-end col-span-2 sm:col-span-1 inline-flex items-center gap-3 px-5 py-3 bg-bone text-ink text-xs uppercase tracking-[0.18em] hover:bg-white transition-colors"
+              >
+                <LiveGlyph className="w-4 h-4" />
+                <span>Talk to Concierge</span>
               </button>
             </div>
           </div>
@@ -602,16 +692,39 @@ export function App() {
               {headliner?.venueName.replace(' Scottsdale', '')} · {headliner?.time}
             </div>
           </div>
-          <button
-            onClick={() => reserve({ occasion: `${headliner?.venueName}, ${tonight.day} ${headliner?.time}`, experience: 'Table & Bottle Service' })}
-            className="px-6 py-3 bg-bone text-ink label !text-ink"
-          >
-            Reserve
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => openConcierge('concierge', true)}
+              className="group px-3.5 py-3 border hairline text-bone inline-flex items-center gap-2"
+              aria-label="Talk to Concierge"
+            >
+              <LiveGlyph className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => reserve({ occasion: `${headliner?.venueName}, ${tonight.day} ${headliner?.time}`, experience: 'Table & Bottle Service' })}
+              className="px-6 py-3 bg-bone text-ink label !text-ink"
+            >
+              Reserve
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Overlays */}
+      <ConciergeDrawer
+        open={conciergeOpen}
+        onClose={() => setConciergeOpen(false)}
+        initialTab={conciergeTab}
+        initialVoice={conciergeVoice}
+        guestName={guest?.name}
+        guestParty={guest?.party}
+        initialEvening={SHARE_PARAMS.evening ?? 'bachelorette'}
+        todayDay={tonight.day}
+        ledger={ledger}
+        onLedgerChange={handleLedgerChange}
+        syncChannel={syncChannel}
+      />
+
       <Reserve open={reserveOpen} onClose={() => setReserveOpen(false)} prefill={prefill} guestName={guest?.name} guestParty={guest?.party} />
 
       <IndexOverlay
@@ -659,6 +772,13 @@ export function App() {
       )}
     </>
   );
+}
+
+export function App() {
+  if (SHARE_PARAMS.hostMode && SHARE_PARAMS.roomId) {
+    return <HostMobilePage roomId={SHARE_PARAMS.roomId} />;
+  }
+  return <MainSite />;
 }
 
 export default App;

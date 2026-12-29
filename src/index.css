@@ -251,8 +251,41 @@
   scrollbar-width: none;
 }
 
+/* ---------- Concierge Live Voice (monochrome) ---------- */
+@keyframes glyph-breath {
+  0%, 100% { transform: scaleY(0.72); opacity: 0.85; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+.live-glyph-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glyph-breath 2.4s ease-in-out infinite;
+}
+.group:hover .live-glyph-bar,
+.is-live .live-glyph-bar {
+  animation-duration: 0.85s;
+}
+
+@keyframes acoustic-pulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.22; }
+  50% { transform: scale(1.04); opacity: 0.42; }
+}
+.acoustic-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: acoustic-pulse 3.6s ease-in-out infinite;
+}
+.acoustic-ring.is-muted {
+  animation: none;
+  opacity: 0.12;
+}
+.acoustic-ring.is-speaking {
+  animation-duration: 1.4s;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .grain, .marquee, .rope-draw, .fade-up, .animate-cinema, .panel-in {
+  .grain, .marquee, .rope-draw, .fade-up, .animate-cinema, .panel-in,
+  .live-glyph-bar, .acoustic-ring {
     animation: none !important;
   }
   .reveal, .reveal-img, .reveal-img > img, .mask > span {
